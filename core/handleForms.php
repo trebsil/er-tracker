@@ -307,6 +307,175 @@ if (isset($_POST['updateERStatusBtn'])) {
     exit;
 }
 
+// ---------- ER Nurse / ER Doctor: patient intake, bed assignment, bed & equipment status ----------
+
+$erSharedActions = ['registerPatientBtn', 'setPriorityBtn', 'assignBedBtn', 'setBedStatusBtn', 'setEquipmentStatusBtn'];
+foreach ($erSharedActions as $actionName) {
+    if (isset($_POST[$actionName])) {
+        requireRole(['doctor', 'nurse'], '../login.php');
+        $myHospitalId = $_SESSION['hospital_id'];
+        $myUserId = $_SESSION['user_id'];
+        break;
+    }
+}
+if (isset($_POST['dischargeTransferBtn'])) {
+    requireRole('doctor', '../login.php');
+    $myHospitalId = $_SESSION['hospital_id'];
+    $myUserId = $_SESSION['user_id'];
+}
+
+if (isset($_POST['registerPatientBtn'])) {
+    $firstName = trim($_POST['first_name']);
+    $lastName = trim($_POST['last_name']);
+    $age = trim($_POST['age']);
+    $sex = trim($_POST['sex']);
+    $phone = trim($_POST['phone_number']);
+    $complaint = trim($_POST['main_complaint']);
+    $arrivalMode = $_POST['arrival_mode'];
+
+    if ($firstName === '' || $lastName === '' || $complaint === '') {
+        $_SESSION['message'] = "First name, last name, and main complaint are required";
+    } else {
+        insertPatient($pdo, $myHospitalId, $firstName, $lastName, $age, $sex, $phone, $complaint, $arrivalMode, $myUserId);
+        $_SESSION['message'] = "Patient registered.";
+    }
+    header("Location: ../patients.php");
+    exit;
+}
+
+if (isset($_POST['setPriorityBtn'])) {
+    $patient = getPatientByID($pdo, $_POST['patient_id']);
+    if (!$patient || $patient['hospital_id'] != $myHospitalId) {
+        $_SESSION['message'] = "Patient not found";
+    } else {
+        updatePatientPriority($pdo, $patient['id'], $_POST['priority_level']);
+        $_SESSION['message'] = "Priority updated.";
+    }
+    header("Location: ../patients.php");
+    exit;
+}
+
+if (isset($_POST['assignBedBtn'])) {
+    $patient = getPatientByID($pdo, $_POST['patient_id']);
+    $bed = getBedByID($pdo, $_POST['bed_id']);
+    if (!$patient || $patient['hospital_id'] != $myHospitalId || !$bed || $bed['hospital_id'] != $myHospitalId) {
+        $_SESSION['message'] = "Patient or bed not found";
+    } else {
+        $result = assignPatientToBed($pdo, $bed['id'], $patient['id'], $myUserId);
+        if (isset($result['error'])) {
+            $_SESSION['message'] = $result['error'];
+        } else {
+            touchHospitalUpdated($pdo, $myHospitalId);
+            $_SESSION['message'] = "Patient assigned to bed #" . $bed['id'] . ".";
+        }
+    }
+    header("Location: ../patients.php");
+    exit;
+}
+
+if (isset($_POST['dischargeTransferBtn'])) {
+    $patient = getPatientByID($pdo, $_POST['patient_id']);
+    if (!$patient || $patient['hospital_id'] != $myHospitalId) {
+        $_SESSION['message'] = "Patient not found";
+    } else {
+        $newStatus = $_POST['new_status'] === 'transferred' ? 'transferred' : 'discharged';
+        $result = freePatientBed($pdo, $patient['id'], $newStatus, $myUserId);
+        if (isset($result['error'])) {
+            $_SESSION['message'] = $result['error'];
+        } else {
+            touchHospitalUpdated($pdo, $myHospitalId);
+            $_SESSION['message'] = "Patient marked as " . $newStatus . ", bed sent to Cleaning.";
+        }
+    }
+    header("Location: ../patients.php");
+    exit;
+}
+
+if (isset($_POST['setBedStatusBtn'])) {
+    $bed = getBedByID($pdo, $_POST['bed_id']);
+    if (!$bed || $bed['hospital_id'] != $myHospitalId) {
+        $_SESSION['message'] = "Bed not found";
+    } else {
+        setBedStatusDirect($pdo, $bed['id'], $_POST['status'], $myUserId);
+        touchHospitalUpdated($pdo, $myHospitalId);
+        $_SESSION['message'] = "Bed status updated.";
+    }
+    header("Location: ../bedStatus.php");
+    exit;
+}
+
+if (isset($_POST['setEquipmentStatusBtn'])) {
+    $equipment = getEquipmentByID($pdo, $_POST['equipment_id']);
+    if (!$equipment || $equipment['hospital_id'] != $myHospitalId) {
+        $_SESSION['message'] = "Equipment not found";
+    } else {
+        setEquipmentStatus($pdo, $equipment['id'], $_POST['status'], $myUserId);
+        touchHospitalUpdated($pdo, $myHospitalId);
+        $_SESSION['message'] = "Equipment status updated.";
+    }
+    header("Location: ../equipmentStatus.php");
+    exit;
+}
+
+// ---------- Ambulance Pre-Arrival Alerts ----------
+
+if (isset($_POST['sendAlertBtn'])) {
+    requireRole('ambulance_crew', '../login.php');
+    $hospital_id = $_POST['hospital_id'];
+    $condition = trim($_POST['patient_condition']);
+    $priority = $_POST['priority_level'];
+    $etaRaw = $_POST['eta']; // "YYYY-MM-DDTHH:MM" from a datetime-local input
+    $equipmentNeeded = trim($_POST['equipment_needed']);
+
+    if ($condition === '' || $etaRaw === '') {
+        $_SESSION['message'] = "Patient condition and ETA are required";
+    } else {
+        $eta = str_replace('T', ' ', $etaRaw) . ':00';
+        insertAmbulanceAlert($pdo, $_SESSION['ambulance_id'], $hospital_id, $_SESSION['user_id'], $condition, $priority, $eta, $equipmentNeeded);
+        $_SESSION['message'] = "Alert sent.";
+    }
+    header("Location: ../myAlerts.php");
+    exit;
+}
+
+if (isset($_POST['tripStatusBtn'])) {
+    requireRole('ambulance_crew', '../login.php');
+    $result = updateTripStatus($pdo, $_POST['alert_id'], $_SESSION['ambulance_id'], $_POST['trip_status'], $_SESSION['user_id']);
+    $_SESSION['message'] = $result['error'] ?? 'Trip status updated.';
+    header("Location: ../myAlerts.php");
+    exit;
+}
+
+if (isset($_POST['acceptAlertBtn']) || isset($_POST['divertAlertBtn'])) {
+    requireRole(['doctor', 'nurse'], '../login.php');
+    $alert = getAlertByID($pdo, $_POST['alert_id']);
+    if (!$alert || $alert['hospital_id'] != $_SESSION['hospital_id']) {
+        $_SESSION['message'] = "Alert not found";
+        header("Location: ../ambulanceAlerts.php");
+        exit;
+    }
+    if (isset($_POST['acceptAlertBtn'])) {
+        $result = acceptAlert($pdo, $alert['id'], $_POST['bed_id'], $_SESSION['user_id']);
+    } else {
+        $result = divertAlert($pdo, $alert['id'], trim($_POST['response_reason']), $_SESSION['user_id']);
+    }
+    if (isset($result['error'])) {
+        $_SESSION['message'] = $result['error'];
+    } else {
+        touchHospitalUpdated($pdo, $_SESSION['hospital_id']);
+        $_SESSION['message'] = "Alert updated.";
+    }
+    header("Location: ../ambulanceAlerts.php");
+    exit;
+}
+
+if (isset($_POST['markNotificationReadBtn'])) {
+    requireLogin('../login.php');
+    markNotificationRead($pdo, $_POST['notification_id'], $_SESSION['user_id']);
+    header("Location: ../notifications.php");
+    exit;
+}
+
 if (isset($_POST['createCrewBtn'])) {
     $ambulance_id = $_POST['ambulance_id'];
     $firstName = trim($_POST['first_name']);

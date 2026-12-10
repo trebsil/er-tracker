@@ -10,9 +10,9 @@
 	<p>Logged in as <strong><?php echo htmlspecialchars($_SESSION['first_name'] . ' ' . $_SESSION['last_name']); ?></strong> (Ambulance Crew Dashboard) | <a href="logout.php">Logout</a></p>
 	<h1>Ambulance Crew Dashboard</h1>
 	<ul>
-		<li>Search Hospitals (coming next)</li>
-		<li>Send Pre-Arrival Alert (coming next)</li>
-		<li>Update Trip Status (coming next)</li>
+		<li><a href="searchHospitals.php">Search Hospitals &amp; Send Pre-Arrival Alert</a></li>
+		<li><a href="myAlerts.php">My Alerts &amp; Trip Status</a></li>
+		<li><a href="notifications.php">Notifications</a></li>
 	</ul>
 </body>
 </html>

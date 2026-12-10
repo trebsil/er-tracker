@@ -14,7 +14,8 @@
 		<li><a href="manageBeds.php">Manage Beds</a></li>
 		<li><a href="manageEquipment.php">Manage Equipment</a></li>
 		<li><a href="hospitalDetails.php">Hospital Details &amp; ER Status</a></li>
-		<li>Hospital Reports (coming in a later step)</li>
+		<li><a href="reportsHospital.php">Hospital Reports</a></li>
+		<li><a href="notifications.php">Notifications</a></li>
 	</ul>
 </body>
 </html>

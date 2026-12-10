@@ -1,0 +1,112 @@
+:root {
+	--bg: #ffffff;
+	--fg: #1a1a1a;
+	--muted: #666666;
+	--border: #cccccc;
+	--accent: #b3261e;
+	--row-alt: #fbeceb;
+	--th-bg: #f3d6d4;
+}
+
+* {
+	box-sizing: border-box;
+}
+
+body {
+	font-family: system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+	max-width: 960px;
+	margin: 0 auto;
+	padding: 24px;
+	color: var(--fg);
+	background: var(--bg);
+	line-height: 1.5;
+}
+
+h1 {
+	border-bottom: 2px solid var(--accent);
+	padding-bottom: 8px;
+	margin-top: 0;
+}
+
+h3 {
+	margin-top: 32px;
+	margin-bottom: 8px;
+	color: var(--accent);
+}
+
+p {
+	margin: 10px 0;
+}
+
+a {
+	color: var(--accent);
+	text-decoration: none;
+}
+
+a:hover {
+	text-decoration: underline;
+}
+
+table {
+	border-collapse: collapse;
+	width: 100%;
+	margin-top: 8px;
+}
+
+table, th, td {
+	border: 1px solid var(--border);
+}
+
+th, td {
+	padding: 8px 12px;
+	text-align: left;
+	vertical-align: top;
+}
+
+th {
+	background: var(--th-bg);
+}
+
+tr:nth-child(even) td {
+	background: var(--row-alt);
+}
+
+form {
+	margin: 14px 0;
+}
+
+label {
+	display: inline-block;
+	min-width: 140px;
+	font-weight: 500;
+}
+
+input[type="text"],
+input[type="email"],
+input[type="password"],
+input[type="number"],
+input[type="date"],
+input[type="time"],
+input[type="datetime-local"],
+select {
+	padding: 6px 8px;
+	border: 1px solid var(--border);
+	border-radius: 4px;
+	font-size: 1em;
+}
+
+input[type="submit"],
+button {
+	padding: 7px 16px;
+	background: var(--accent);
+	color: #fff;
+	border: none;
+	border-radius: 4px;
+	cursor: pointer;
+	font-size: 0.95em;
+}
+
+.container {
+	border-radius: 6px;
+	border-color: var(--accent);
+}

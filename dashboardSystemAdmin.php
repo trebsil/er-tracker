@@ -12,7 +12,8 @@
 	<ul>
 		<li><a href="manageHospitals.php">Manage Hospitals</a> (register hospitals, create their first admin, suspend/reactivate)</li>
 		<li><a href="manageAmbulances.php">Manage Ambulances &amp; Crew Accounts</a></li>
-		<li>Platform-Wide Reports (coming in a later step)</li>
+		<li><a href="reportsPlatform.php">Platform-Wide Reports</a></li>
+		<li><a href="notifications.php">Notifications</a></li>
 	</ul>
 </body>
 </html>
